@@ -1,15 +1,52 @@
 import yfinance as yf
+import logging
+from db.database import get_cached_data, cache_data
+
+
+# def get_industry_yfinance(ticker):
+#     try:
+#         company = yf.Ticker(ticker)
+#         info = company.info
+#         industry = info.get("industry", "Unknown")
+#         logging.info(f"Ticker: {ticker}, Industry: {industry}")
+#         return industry 
+#     except Exception as e:
+#         logging.error(f"Error getting industry for {ticker}: {e}")
+#         return "Unknown"
+
+# def get_industry_yfinance(ticker):
+#     cache_key = f"industry:{ticker}"
+#     cached = get_cached_data(cache_key)
+#     if cached:
+#         return cached
+
+#     try:
+#         company = yf.Ticker(ticker)
+#         info = company.info
+#         industry = info.get("industry", "Unknown")
+#         logging.info(f"Ticker: {ticker}, Industry: {industry}")
+#         save_company(cache_key, industry)
+#         return industry 
+#     except Exception as e:
+#         logging.error(f"Error getting industry for {ticker}: {e}")
+#         return "Unknown"
 
 def get_industry_yfinance(ticker):
+    cached = get_cached_data(ticker)
+    if cached:
+        return cached
+
     try:
         company = yf.Ticker(ticker)
         info = company.info
         industry = info.get("industry", "Unknown")
-        print(f"Ticker: {ticker}, Industry: {industry}")
+        logging.info(f"Ticker: {ticker}, Industry: {industry}")
+        cache_data(ticker, industry)
         return industry 
     except Exception as e:
-        print(f"Error getting industry for {ticker}: {e}")
+        logging.error(f"Error getting industry for {ticker}: {e}")
         return "Unknown"
+
 
 def normalize_industry_name(industry):
     mapping = {

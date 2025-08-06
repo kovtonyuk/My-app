@@ -1,8 +1,9 @@
 import requests
 from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+import logging
 
-#def send_report_to_telegram(ticker, summary, pdf_path):
-def send_report_to_telegram(ticker, summary):
+def send_report_to_telegram(ticker, summary, file_path=None):
+#def send_report_to_telegram(ticker, summary):
     bot_token = TELEGRAM_BOT_TOKEN
     chat_id = TELEGRAM_CHAT_ID
 
@@ -16,7 +17,7 @@ def send_report_to_telegram(ticker, summary):
     })
 
     if not msg_response.ok:
-        print(f"❌ Failed to send message: {msg_response.status_code} {msg_response.text}")
+        logging.error(f"Failed to send message: {msg_response.status_code} {msg_response.text}")
 
     # 2. Надсилаємо файл-графік
     # if chart_path is not None:
@@ -32,13 +33,23 @@ def send_report_to_telegram(ticker, summary):
     #                 files={"document": f}
     #             )
     #             if not doc_response.ok:
-    #                 print(f"❌ Failed to send document: {doc_response.status_code} {doc_response.text}")
+    #                 logging.error(f"Failed to send document: {doc_response.status_code} {doc_response.text}")
     #     except FileNotFoundError:
-    #         print(f"❌ Chart file not found: {chart_path}")
+    #         logging.error(f"Chart file not found: {chart_path}")
     # else:
-    #     print(f"❌ Chart path is None, файл не існує або не створений")
+    #     logging.error(f"Chart path is None, файл не існує або не створений")
 
     # 2. Надсилаємо PDF-файл
+    # if file_path and os.path.exists(file_path):
+    #     with open(file_path, "rb") as file:
+    #         file_type = 'document' if file_path.endswith('.pdf') else 'photo'
+    #         file_field = ('document' if file_type == 'document' else 'photo')
+
+    #         requests.post(
+    #             f"https://api.telegram.org/bot{bot_token}/send{file_type.capitalize()}",
+    #             data={"chat_id": chat_id},
+    #             files={file_field: file}
+    #         )
     # with open(pdf_path, "rb") as f:
     #     file_url = f"https://api.telegram.org/bot{bot_token}/sendDocument"
     #     requests.post(file_url, data={"chat_id": chat_id}, files={"document": f})

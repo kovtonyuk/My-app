@@ -2,6 +2,7 @@ import requests
 import pandas as pd
 import yfinance as yf
 from io import StringIO
+import logging
 
 def fetch_sp500_tickers():
     url = "https://datahub.io/core/s-and-p-500-companies/r/constituents.csv"
@@ -42,8 +43,8 @@ def fetch_companies_by_criteria():
                     'market_cap': market_cap
                 })
         except Exception as e:
-            print(f"Error fetching data for {ticker}: {e}")
+            logging.error(f"Error fetching data for {ticker}: {e}")
             continue
 
-    print(f"✅ Обрано компаній: {len(selected_companies)}")
+    logging.info(f"Обрано компаній: {len(selected_companies)}")
     return selected_companies
