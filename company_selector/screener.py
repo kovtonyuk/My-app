@@ -17,8 +17,7 @@ def fetch_companies_by_criteria():
 
     for ticker in sp500_tickers[:500]:
         try:
-            stock = yf.Ticker(ticker)
-            info = stock.info
+            info = yf.Ticker(ticker).info
 
             pe_ratio = info.get('trailingPE') or 0
             pb_ratio = info.get('priceToBook') or 0

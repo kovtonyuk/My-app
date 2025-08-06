@@ -1,2 +1,14 @@
 venv/
 .env
+credit_bot.db
+analyzer/__pycache__/
+company_selector/__pycache__/
+data_fetcher/__pycache__/
+db/__pycache__/
+notifier/__pycache__/
+reporter/__pycache__/
+visualizer/__pycache__/
+data/
+data/history/
+cache/
+webapp/data/

@@ -1,15 +1,28 @@
 import requests
 from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 import logging
+import re
 
-def send_report_to_telegram(ticker, summary, file_path=None):
-#def send_report_to_telegram(ticker, summary):
+def dict_to_multiline_string(data: dict) -> str:
+    lines = []
+    for k, v in data.items():
+        key = escape_markdown(str(k))
+        val = escape_markdown(repr(v))
+        lines.append(f"'{key}': {val},")
+    return '\n'.join(lines)
+
+def escape_markdown(text: str) -> str:
+    escape_chars = r'\_*[]()~`>#+-=|{}.!'
+    return re.sub(f"([{re.escape(escape_chars)}])", r'\\\1', text)
+
+def send_report_to_telegram(ticker, summary):
     bot_token = TELEGRAM_BOT_TOKEN
     chat_id = TELEGRAM_CHAT_ID
 
     # 1. Надсилаємо текстовий підсумок
-    text = f"*{ticker} Summary:*\n{summary}"
     msg_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    text = f"*{escape_markdown(ticker)} Summary:*\n{dict_to_multiline_string(summary)}"
+
     msg_response = requests.post(msg_url, data={
         "chat_id": chat_id,
         "text": text,

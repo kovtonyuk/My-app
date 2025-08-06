@@ -1,32 +1,59 @@
-def format_graham_analysis(company: dict) -> str:
-    pe  = company.get("pe_ratio", 0)
-    pb  = company.get("pb_ratio", 0)
-    cr  = company.get("current_ratio", 0)
-    d2e = company.get("debt_to_equity", 0)
-    mc  = company.get("market_cap", 0)
+from db.database import get_company_from_db
 
-    # базові пороги
-    pe_ok  = pe < 15
-    pb_ok  = pb < 1.5
-    cr_ok  = cr > 2
-    d2e_ok = d2e < 0.5           # класичний поріг Грехема
-    size_ok = mc > 100_000_000   # > 100 млн $
+def format_graham_analysis(ticker: str) -> str:
+    company = get_company_from_db(ticker)
+    if not company:
+        return f"Не вдалося знайти фінансові дані для {ticker}."
 
-    # комбінований тест P/E × P/B
-    pegpb_ok = (pe * pb) < 22.5
+    pe = company.get("pe_ratio")
+    pb = company.get("pb_ratio")
+    de = company.get("debt_to_equity")
+    cr = company.get("current_ratio")
+    mc  = company.get("market_cap")
 
-    verdict = "PASS" if all([pe_ok, pb_ok, cr_ok, d2e_ok, size_ok, pegpb_ok]) else "FAIL"
+    def fmt(value, fmt_str="{:.2f}"):
+        return fmt_str.format(value) if value is not None else "N/A"
+    
+    def verdict_label(condition):
+        return "✅" if condition else "❌"
+    
+    result = f"📘 **Аналіз за методом Бенджаміна Грехема для {ticker}:**\n"
 
-    return (
-        f"Graham Analysis for {company['ticker']}:\n"
-        f" - P/E Ratio: {pe:.2f}  (target < 15)\n"
-        f" - P/B Ratio: {pb:.2f}  (target < 1.5)\n"
-        f" - P/E × P/B  : {pe*pb:.2f}  (target < 22.5)\n"
-        f" - Current Ratio: {cr:.2f}  (target > 2)\n"
-        f" - Debt-to-Equity: {d2e:.2f}  (target < 0.5)\n"
-        f" - Market Cap: {mc/1_000_000:,.1f} M $ (target > 100 M)\n"
-        f" - Verdict: {verdict}\n"
+    conditions = [
+        ("P/E < 15", pe, pe is not None and pe < 15),
+        ("P/B < 1.5", pb, pb is not None and pb < 1.5),
+        ("Debt/Equity < 0.5", de, de is not None and de < 0.5),
+        ("Current Ratio > 2", cr, cr is not None and cr > 2),
+        ("Market Cap > mc/1_000_000", mc, mc is not None and mc >  100_000_000),
+    ]
+
+    for label, value, passed in conditions:
+        result += f"{verdict_label(passed)} {label} (значення: {fmt(value)})\n"
+
+    # Обчислення P/E × P/B якщо можливо
+    pe_pb_product = pe * pb if pe is not None and pb is not None else None
+    verdict = "✅" if (
+        pe is not None and pe < 15 and
+        pb is not None and pb < 1.5 and
+        de is not None and de < 0.5 and
+        cr is not None and cr > 2 and
+        mc is not None and mc > 100_000_000 and
+        pe_pb_product is not None and pe_pb_product < 22.5
+    ) else "❌"
+
+    result += (
+        f"\n📊 Деталі:\n"
+        f" - P/E Ratio: {fmt(pe)} (target < 15)\n"
+        f" - P/B Ratio: {fmt(pb)} (target < 1.5)\n"
+        f" - P/E × P/B: {fmt(pe_pb_product)} (target < 22.5)\n"
+        f" - Current Ratio: {fmt(cr)} (target > 2)\n"
+        f" - Debt-to-Equity: {fmt(de)} (target < 0.5)\n"
+        f" - Market Cap: {fmt(mc / 1_000_000, '{:,.1f}') if mc is not None else 'N/A'} M $ (target > 100 M)\n"
+        f"\n🏁 Висновок: {verdict}"
     )
+
+    return result
+
 
 
 def generate_summary(analysis, company=None, industry_name=None):       

@@ -1,99 +1,4 @@
-# import sqlite3
-# import json
-# import os
-
-# DB_PATH = os.getenv("DB_PATH", "credit_bot.db")
-
-
-# def get_db_connection():
-#     conn = sqlite3.connect(DB_PATH)
-#     conn.row_factory = sqlite3.Row
-#     return conn
-
-
-# def init_db():
-#     conn = get_db_connection()
-#     cursor = conn.cursor()
-
-#     cursor.execute('''
-#         CREATE TABLE IF NOT EXISTS cache (
-#             ticker TEXT PRIMARY KEY,
-#             rating TEXT,
-#             esg_score REAL,
-#             pe_ratio REAL,
-#             pb_ratio REAL,
-#             current_ratio REAL,
-#             debt_to_equity REAL,
-#             market_cap REAL,
-#             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-#         )
-#     ''')
-
-#     conn.commit()
-#     conn.close()
-
-
-# def load_from_cache(key: str):
-#     conn = get_db_connection()
-#     cursor = conn.cursor()
-
-#     cursor.execute("SELECT value FROM cache WHERE key = ?", (key,))
-#     row = cursor.fetchone()
-
-#     conn.close()
-
-#     if row:
-#         return json.loads(row['value'])
-#     return None
-
-
-# def save_to_cache(ticker, rating_data, esg_data, company_metrics):
-#     conn = get_db_connection()
-#     cursor = conn.cursor()
-
-#     json_data = json.dumps(data)
-#     cursor.execute('''
-#         INSERT INTO cache (ticker, rating, esg_score, pe_ratio, pb_ratio, current_ratio, debt_to_equity, market_cap)
-#         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-#         ON CONFLICT(ticker) DO UPDATE SET
-#             rating=excluded.rating,
-#             esg_score=excluded.esg_score,
-#             pe_ratio=excluded.pe_ratio,
-#             pb_ratio=excluded.pb_ratio,
-#             current_ratio=excluded.current_ratio,
-#             debt_to_equity=excluded.debt_to_equity,
-#             market_cap=excluded.market_cap,
-#             updated_at=CURRENT_TIMESTAMP
-#     ''', (
-#         ticker,
-#         rating_data.get("rating"),
-#         esg_data.get("score"),  # змінити ключ якщо потрібно
-#         company_metrics.get("pe_ratio"),
-#         company_metrics.get("pb_ratio"),
-#         company_metrics.get("current_ratio"),
-#         company_metrics.get("debt_to_equity"),
-#         company_metrics.get("market_cap"),))
-
-#     conn.commit()
-#     conn.close()
-
-# def load_all_cache():
-#     conn = get_db_connection()
-#     cursor = conn.cursor()
-
-#     cursor.execute("SELECT key, value FROM cache")
-#     rows = cursor.fetchall()
-#     conn.close()
-
-#     cache = {}
-#     for row in rows:
-#         cache[row['key']] = json.loads(row['value'])
-#     return cache
-
-
-
 import sqlite3
-import json
 from datetime import datetime
 
 DB_NAME = 'credit_bot.db'
@@ -102,63 +7,85 @@ DB_NAME = 'credit_bot.db'
 def init_db():
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    c.execute('''CREATE TABLE IF NOT EXISTS cache (ticker TEXT PRIMARY KEY, data TEXT, timestamp TEXT)''')
-    c.execute('''CREATE TABLE IF NOT EXISTS companies (ticker TEXT PRIMARY KEY, name TEXT)''')
-    c.execute('''CREATE TABLE IF NOT EXISTS alerts (ticker TEXT PRIMARY KEY, last_price REAL)''')
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS cache (
+            ticker TEXT PRIMARY KEY,
+            name TEXT,
+            sector TEXT,
+            pe_ratio REAL,
+            pb_ratio REAL,
+            debt_to_equity REAL,
+            current_ratio REAL,
+            market_cap REAL,
+            esg_score REAL,
+            industry TEXT,
+            industry_trend TEXT,
+            rating_agency TEXT,
+            rating_value TEXT,
+            last_updated TEXT,
+            summary TEXT
+        )
+    ''')
     conn.commit()
     conn.close()
 
-
-def cache_data(ticker: str, data: dict):
+def cache_data(ticker, pe_ratio, pb_ratio, debt_to_equity, current_ratio, market_cap, esg_score, industry, summary):
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    c.execute("REPLACE INTO cache (ticker, data, timestamp) VALUES (?, ?, ?)",
-              (ticker, json.dumps(data), datetime.utcnow().isoformat()))
+    c.execute('''
+        INSERT OR REPLACE INTO cache (ticker, pe_ratio, pb_ratio, debt_to_equity, current_ratio, market_cap, esg_score, industry, summary, last_updated)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (ticker, pe_ratio, pb_ratio, debt_to_equity, current_ratio, market_cap, esg_score, industry, summary, datetime.utcnow().isoformat()))
     conn.commit()
     conn.close()
 
-
-def get_cached_data(ticker: str):
+def get_cached_data(ticker):
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    c.execute("SELECT data FROM cache WHERE ticker = ?", (ticker,))
+    c.execute('SELECT pe_ratio, pb_ratio, debt_to_equity, current_ratio, market_cap, esg_score, industry, summary, last_updated FROM cache WHERE ticker = ?', (ticker,))
     row = c.fetchone()
     conn.close()
     if row:
-        return json.loads(row[0])
+        return {
+            'pe_ratio': row[0],
+            'pb_ratio': row[1],
+            'debt_to_equity': row[2],
+            'current_ratio': row[3],
+            'market_cap': row[4],
+            'esg_score': row[5],
+            'industry': row[6],
+            'summary': row[7],
+            'last_updated': row[8]
+        }
     return None
 
-
-def save_company(ticker: str, name: str):
+def save_company_data(data: dict):
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    c.execute("REPLACE INTO companies (ticker, name) VALUES (?, ?)", (ticker, name))
+    c.execute('''
+        INSERT OR REPLACE INTO cache (
+            ticker, name, sector, pe_ratio, pb_ratio, debt_to_equity, current_ratio, market_cap,
+            esg_score, industry, industry_trend, rating_agency, rating_value, last_updated
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (
+        data["ticker"], data["name"], data["sector"],
+        data["pe_ratio"], data["pb_ratio"], data["debt_to_equity"], data["current_ratio"], data["market_cap"],
+        data["esg_score"], data["industry"], data["industry_trend"],
+        data["rating_agency"], data["rating_value"], data["last_updated"]
+    ))
     conn.commit()
     conn.close()
 
-
-def get_all_companies():
+def get_company_from_db(ticker: str):
     conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
     c = conn.cursor()
-    c.execute("SELECT ticker, name FROM companies")
-    companies = c.fetchall()
-    conn.close()
-    return companies
 
-
-def update_alert_price(ticker: str, price: float):
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute("REPLACE INTO alerts (ticker, last_price) VALUES (?, ?)", (ticker, price))
-    conn.commit()
-    conn.close()
-
-
-def get_last_alert_price(ticker: str):
-    conn = sqlite3.connect(DB_NAME)
-    c = conn.cursor()
-    c.execute("SELECT last_price FROM alerts WHERE ticker = ?", (ticker,))
+    c.execute("SELECT * FROM cache WHERE ticker = ?", (ticker,))
     row = c.fetchone()
     conn.close()
-    return row[0] if row else None
 
+    if row:
+        return dict(row)
+    return None

@@ -45,3 +45,20 @@ def analyze_company(current_data, history_diff, esg_data, industry):
     analysis["esg"]["industry_risk"] = determine_industry_risk(industry)
     
     return analysis
+
+def detect_trend_for_industry(ticker, industry_data):
+    """
+    Простий тренд: росте, падає або стабільний.
+    """
+    if len(industry_data) < 2:
+        return 'unknown'
+
+    diffs = [industry_data[i+1] - industry_data[i] for i in range(len(industry_data)-1)]
+    avg_change = sum(diffs) / len(diffs)
+
+    if avg_change > 0.05:
+        return 'growing'
+    elif avg_change < -0.05:
+        return 'declining'
+    else:
+        return 'stable'

@@ -13,41 +13,6 @@ def determine_industry_risk(industry_outlook):
     else:
         return "Low"
 
-
-# def get_esg_data(ticker: str) -> dict:
-#     for fetcher in [fetch_esg_data_yahoo, fetch_esg_data_morningstar, fetch_esg_data_openesg]:
-#         data = fetcher(ticker)
-#         if data and all(k in data for k in ['esg_score', 'environment_score', 'social_score', 'governance_score']):
-#             return data
-
-#     return {
-#         "esg_score": 0,
-#         "environment_score": 0,
-#         "social_score": 0,
-#         "governance_score": 0
-#     }
-
-# def get_esg_data(ticker: str) -> dict:
-#     cache_key = f"esg:{ticker}"
-#     cached = get_cached_data(cache_key)
-#     if cached:
-#         return cached
-
-#     for fetcher in [fetch_esg_data_yahoo, fetch_esg_data_morningstar, fetch_esg_data_openesg]:
-#         data = fetcher(ticker)
-#         if data and all(k in data for k in ['esg_score', 'environment_score', 'social_score', 'governance_score']):
-#             save_company(cache_key, data)
-#             return data
-
-#     fallback = {
-#         "esg_score": 0,
-#         "environment_score": 0,
-#         "social_score": 0,
-#         "governance_score": 0
-#     }
-#     save_company(cache_key, fallback)
-#     return fallback
-
 def get_esg_data(ticker: str) -> dict:
     cached = get_cached_data(ticker)
     if cached:
@@ -56,16 +21,13 @@ def get_esg_data(ticker: str) -> dict:
     for fetcher in [fetch_esg_data_yahoo, fetch_esg_data_morningstar, fetch_esg_data_openesg]:
         data = fetcher(ticker)
         if data and all(k in data for k in ['esg_score', 'environment_score', 'social_score', 'governance_score']):
-            cache_data(ticker, data)
-            return data
-
+            return data  # no caching here
     fallback = {
         "esg_score": 0,
         "environment_score": 0,
         "social_score": 0,
         "governance_score": 0
     }
-    cache_data(ticker, fallback)
     return fallback
 
 
